@@ -1,0 +1,8 @@
+Data category,Data type,Collected,Shared,Ephemeral,Required or optional,Purpose
+Location,Approximate location,Yes,No,Yes,Optional,App functionality
+Location,Precise location,Yes,No,Yes,Optional,App functionality
+Personal info,Name,No,No,No,Not collected,
+Personal info,Email address,No,No,No,Not collected,
+Health and fitness,Health info,No,No,No,Not collected,
+App activity,In-app search history,No,No,No,Not collected,
+Device or other IDs,Device or other IDs,No,No,No,Not collected,
