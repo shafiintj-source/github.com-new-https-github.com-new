@@ -1,0 +1,43 @@
+name: Build CareNear India APK & Play Store AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+      - name: Initialize Android Runner if missing
+        run: |
+          if [ ! -f "android/gradlew" ]; then
+            flutter create --org com.carenear --project-name carenear_india .
+            git checkout -- android/app/build.gradle android/app/src/main/AndroidManifest.xml || true
+          fi
+      - name: Copy Keystore Config
+        run: |
+          cp keystore/key.properties android/key.properties
+          cp keystore/carenear-release.jks android/app/carenear-release.jks
+      - name: Get Dependencies
+        run: flutter pub get
+      - name: Build Phone Test APK
+        run: flutter build apk --release
+      - name: Build Play Store Signed AAB
+        run: flutter build appbundle --release
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CareNear-India-Builds
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
