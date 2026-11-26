@@ -18,16 +18,44 @@ jobs:
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
-      - name: Initialize Android Runner if missing
+      - name: Generate Clean Android Project & Apply Signing
         run: |
-          if [ ! -f "android/gradlew" ]; then
-            flutter create --org com.carenear --project-name carenear_india .
-            git checkout -- android/app/build.gradle android/app/src/main/AndroidManifest.xml || true
-          fi
-      - name: Copy Keystore Config
-        run: |
+          rm -rf android
+          flutter create --org com.carenear --project-name carenear_india .
+          git checkout -- android/app/src/main/AndroidManifest.xml
           cp keystore/key.properties android/key.properties
           cp keystore/carenear-release.jks android/app/carenear-release.jks
+          python3 - << 'EOF'
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          sign_block = """
+          def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+          """
+          s = sign_block + "\n" + s
+          s = s.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 35")
+          s = s.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 35")
+          s = s.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+          s = s.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 21")
+          s = s.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 35")
+          s = s.replace("targetSdkVersion flutter.targetSdkVersion", "targetSdkVersion 35")
+          release_cfg = """    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+              buildTypes {"""
+          s = s.replace("    buildTypes {", release_cfg, 1)
+          s = s.replace("signingConfig = signingConfigs.debug", "signingConfig = signingConfigs.release")
+          s = s.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+          open(p, "w").write(s)
+          EOF
       - name: Get Dependencies
         run: flutter pub get
       - name: Build Phone Test APK
